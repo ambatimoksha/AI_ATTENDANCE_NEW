@@ -1,5 +1,34 @@
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from src.database.config import supabase
 import bcrypt
+
+APP_TIMEZONE = ZoneInfo("Asia/Kolkata")
+
+
+def get_ist_now():
+    """Return the current datetime in Asia/Kolkata."""
+    return datetime.now(APP_TIMEZONE)
+
+
+def check_attendance_allowed(subject_id):
+    """Allow attendance once per day between 6:00 AM and 10:00 PM IST."""
+    now = get_ist_now()
+    if now.hour < 6 or now.hour >= 22:
+        return False, "Attendance can only be taken between 6:00 AM and 10:00 PM. Please try again tomorrow."
+
+    today_prefix = now.strftime("%Y-%m-%d")
+    response = (
+        supabase.table("attendance_logs")
+        .select("timestamp")
+        .eq("subject_id", subject_id)
+        .like("timestamp", f"{today_prefix}%")
+        .limit(1)
+        .execute()
+    )
+    if response.data:
+        return False, "Attendance for this subject has already been taken today. You can take it again tomorrow after 6:00 AM."
+    return True, ""
 
 
 

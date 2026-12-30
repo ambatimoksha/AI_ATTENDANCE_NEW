@@ -4,7 +4,7 @@ from src.database.config import supabase
 import time
 
 
-from src.database.db import create_attendance
+from src.database.db import create_attendance, check_attendance_allowed
 
 def show_attendance_result(df, logs):
     st.write('Please review attendance before confirming.')
@@ -20,6 +20,11 @@ def show_attendance_result(df, logs):
 
     with col2:
         if st.button('Confirm & Save', width='stretch', type='primary'):
+            if logs:
+                allowed, block_msg = check_attendance_allowed(logs[0]['subject_id'])
+                if not allowed:
+                    st.warning(block_msg)
+                    return
             try:
                 create_attendance(logs)
                 st.toast("Attendance taken")
